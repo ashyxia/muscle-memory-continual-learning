@@ -1,0 +1,55 @@
+# E0: Pilot Damage Ladder Calibration on Split-CIFAR-100
+exp: e0
+dataset: cifar100
+data_dir: ./data
+arch: cifar_resnet18
+batch_size: 256
+val_size: 2000
+eval_every: 25
+use_amp: true
+seeds: [0, 1]
+results_csv: results/results.csv
+summary_json: results/e0_calibration_summary.json
+
+stage1:
+  max_steps: 2000
+  lr: 0.001
+  weight_decay: 0.0001
+
+stage2:
+  damage_levels:
+    low: 200
+    medium: 600
+    high: 1500
+  lr: 0.001
+  weight_decay: 0.0001
+
+stage3:
+  probe_steps: 300
+  probe_lr: 0.01
+
+stage4:
+  K: 1500
+  lr: 0.001
+  weight_decay: 0.0001
+  target_ratio: 0.95
+
+calibration:
+  damage_fractions:
+    low: 0.25
+    medium: 0.50
+    high: 0.75
+  chance_acc: 0.10
+  tol: 0.015
+  max_iter: 8
+  bounds:
+    finetune_b: [10, 2000]
+    magnitude_prune: [0.0, 0.98]
+    gaussian_noise: [0.0, 2.0]
+  lr_multipliers: [0.3, 1.0, 3.0, 10.0]
+  ewc_lams: [10.0, 100.0, 1000.0]
+  si_cs: [0.1, 1.0]
+
+conditions:
+  - naive
+  - scratch

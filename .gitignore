@@ -1,0 +1,34 @@
+# Data & large binary artifacts
+data/
+checkpoints/
+results/*.csv
+*.pt
+*.pth
+*.tar.gz
+
+# Thesis drafts, internal notes, and runtime logs
+paper/
+HANDOFF.md
+PROJECT_BIBLE.md
+antigravity_goals.md
+run_post_review_unattended.bat
+run_post_review_unattended.ps1
+results/*.log
+results/*_status.json
+results/post_*
+
+# Python & test caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# Virtual environments & IDE
+.venv/
+venv/
+.env
+.vscode/
+.idea/

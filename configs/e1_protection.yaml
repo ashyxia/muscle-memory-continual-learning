@@ -1,0 +1,68 @@
+# E1: Sense A Protection (Replay, Sleep Replay, EWC, SI, Top-K Freezing, Good-Init)
+exp: e1
+dataset: cifar100
+data_dir: ./data
+arch: cifar_resnet18
+batch_size: 256
+val_size: 2000
+eval_every: 25
+num_workers: 4
+pin_memory: true
+use_amp: true
+seeds: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109]
+results_csv: results/results.csv
+
+stage1:
+  max_steps: 2000
+  lr: 0.001
+  weight_decay: 0.0001
+
+stage2:
+  damage_levels:
+    low: 196
+    medium: 263
+    high: 512
+  degradations:
+    finetune_b:
+      low: 196
+      medium: 263
+      high: 512
+    magnitude_prune:
+      low: 0.6891
+      medium: 0.7695
+      high: 0.8498
+    gaussian_noise:
+      low: 0.2500
+      medium: 0.3906
+      high: 0.5938
+  lr: 0.001
+  weight_decay: 0.0001
+
+stage3:
+  probe_steps: 300
+  probe_lr: 0.01
+
+stage4:
+  K: 1500
+  lr: 0.0003
+  weight_decay: 0.0001
+  target_ratio: 0.95
+
+conditions:
+  - naive
+  - replay_mixed
+  - replay_sleep
+  - ewc
+  - si
+  - freeze_topk
+  - good_init
+
+methods:
+  per_class: 20
+  wake_every: 50
+  sleep_steps: 25
+  sleep_bs: 64
+  replay_bs: 32
+  ewc_lam: 1000.0
+  si_c: 0.1
+  freeze_k: 0.2

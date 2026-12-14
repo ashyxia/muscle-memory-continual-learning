@@ -1,0 +1,78 @@
+{
+  "seeds": [
+    0,
+    1
+  ],
+  "K": 1000,
+  "batch_size": 256,
+  "use_amp": true,
+  "timed_seed0": {
+    "wall_clock_seconds": 1129.5,
+    "projected_10_seeds_min": 188.25,
+    "projected_10_seeds_2x_buffer_min": 376.5,
+    "rows": []
+  },
+  "bisection": {
+    "per_seed": {
+      "seed_0": {
+        "acc_a_star": 0.764,
+        "T_initial": 125,
+        "low": {
+          "knob": 18,
+          "acc": 0.4355,
+          "target": 0.598
+        },
+        "medium": {
+          "knob": 18,
+          "acc": 0.443,
+          "target": 0.432
+        },
+        "high": {
+          "knob": 26,
+          "acc": 0.2625,
+          "target": 0.266
+        }
+      },
+      "seed_1": {
+        "acc_a_star": 0.7785,
+        "T_initial": 80,
+        "low": {
+          "knob": 18,
+          "acc": 0.455,
+          "target": 0.6088749999999999
+        },
+        "medium": {
+          "knob": 18,
+          "acc": 0.4695,
+          "target": 0.43925
+        },
+        "high": {
+          "knob": 33,
+          "acc": 0.2755,
+          "target": 0.269625
+        }
+      }
+    },
+    "mean_knobs": {
+      "low": 18,
+      "medium": 18,
+      "high": 30
+    }
+  },
+  "lr_sweep": {
+    "R1_mean_auc": {
+      "0.0003": 0.748526875,
+      "0.001": 0.76249,
+      "0.003": 0.7643956249999999,
+      "0.01": 0.7615225
+    },
+    "best_lr_R1": 0.003,
+    "R5_mean_auc": {
+      "0.0003": 0.768241875,
+      "0.001": 0.7707787500000001,
+      "0.003": 0.76770375,
+      "0.01": 0.75820875
+    },
+    "best_lr_R5": 0.001
+  }
+}

@@ -1,0 +1,47 @@
+# E3: Sense B LoRA Adapter Subspace (R1-R5)
+exp: e3
+dataset: cifar100
+data_dir: ./data
+arch: lora_resnet18
+batch_size: 256
+val_size: 2000
+eval_every: 25
+num_workers: 4
+pin_memory: true
+use_amp: true
+seeds: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109]
+results_csv: results/results.csv
+
+stage1:
+  max_steps: 1500
+  lr: 0.001
+  weight_decay: 0.0001
+
+stage2:
+  damage_levels:
+    low: 8
+    medium: 18
+    high: 30
+  lr: 0.001
+  weight_decay: 0.0001
+
+stage3:
+  probe_steps: 300
+  probe_lr: 0.01
+
+stage4:
+  K: 1000
+  lr: 0.001
+  weight_decay: 0.0001
+  target_ratio: 0.95
+
+conditions:
+  - R1
+  - R2
+  - R3
+  - R4
+  - R5
+
+methods:
+  rank: 8
+  pretrained: true

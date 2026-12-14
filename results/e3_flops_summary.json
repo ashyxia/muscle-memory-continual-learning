@@ -1,0 +1,164 @@
+{
+  "per_module_fwd_flops": {
+    "backbone.conv1": [
+      4816896,
+      0
+    ],
+    "backbone.layer1.0.conv1": [
+      4718592,
+      0
+    ],
+    "backbone.layer1.0.conv2": [
+      4718592,
+      0
+    ],
+    "backbone.layer1.1.conv1": [
+      4718592,
+      0
+    ],
+    "backbone.layer1.1.conv2": [
+      4718592,
+      0
+    ],
+    "backbone.layer2.0.conv1": [
+      2359296,
+      0
+    ],
+    "backbone.layer2.0.conv2": [
+      4718592,
+      0
+    ],
+    "backbone.layer2.0.downsample.0": [
+      262144,
+      0
+    ],
+    "backbone.layer2.1.conv1": [
+      4718592,
+      0
+    ],
+    "backbone.layer2.1.conv2": [
+      4718592,
+      0
+    ],
+    "backbone.layer3.0.conv1": [
+      2359296,
+      0
+    ],
+    "backbone.layer3.0.conv2": [
+      4718592,
+      0
+    ],
+    "backbone.layer3.0.downsample.0": [
+      262144,
+      0
+    ],
+    "backbone.layer3.1.conv1": [
+      4718592,
+      0
+    ],
+    "backbone.layer3.1.conv2": [
+      4718592,
+      0
+    ],
+    "backbone.layer4.0.conv1": [
+      2359296,
+      45056
+    ],
+    "backbone.layer4.0.conv2": [
+      4718592,
+      81920
+    ],
+    "backbone.layer4.0.downsample.0": [
+      262144,
+      0
+    ],
+    "backbone.layer4.1.conv1": [
+      4718592,
+      81920
+    ],
+    "backbone.layer4.1.conv2": [
+      4718592,
+      81920
+    ],
+    "fc": [
+      10240,
+      0
+    ]
+  },
+  "F_frozen_stem": 57507840,
+  "F_trainable_base_layer4_fc": 16525312,
+  "F_lora_path_overhead": 290816,
+  "F_fwd_base": 74033152,
+  "F_fwd_with_lora": 74323968,
+  "frac_frozen": 0.7767849733049323,
+  "per_sample_uniform_3F_base": 222099456,
+  "per_sample_frozen_aware_base": 107083776,
+  "per_sample_frozen_aware_with_lora": 107956224,
+  "gf_per_step_uniform_3F_base": 56.857460736,
+  "gf_per_step_frozen_aware_base": 27.413446656,
+  "gf_per_step_frozen_aware_with_lora": 27.636793344,
+  "e3_conditions": {
+    "R1": {
+      "T_relearn_mean": 125.5,
+      "stage23_logged_gf": 57.51808,
+      "stage23_corrected_base_gf": 74.033152,
+      "stage4_uniform_3F_gf": 7135.611322368,
+      "stage4_frozen_aware_base_gf": 3440.387555328,
+      "stage4_frozen_aware_with_lora_gf": 3468.417564672,
+      "total_logged_gf": 5601.34070272,
+      "total_uniform_3F_gf": 7209.644474368,
+      "total_frozen_aware_base_gf": 3514.420707328,
+      "total_frozen_aware_with_lora_gf": 3542.741532672
+    },
+    "R2": {
+      "T_relearn_mean": 37.333333333333336,
+      "stage23_logged_gf": 57.51808,
+      "stage23_corrected_base_gf": 74.033152,
+      "stage4_uniform_3F_gf": 2122.678534144,
+      "stage4_frozen_aware_base_gf": 1023.4353418240001,
+      "stage4_frozen_aware_with_lora_gf": 1031.7736181760001,
+      "total_logged_gf": 1706.6764697600001,
+      "total_uniform_3F_gf": 2196.711686144,
+      "total_frozen_aware_base_gf": 1097.4684938240002,
+      "total_frozen_aware_with_lora_gf": 1106.097586176
+    },
+    "R3": {
+      "T_relearn_mean": 127.5,
+      "stage23_logged_gf": 57.51808,
+      "stage23_corrected_base_gf": 74.033152,
+      "stage4_uniform_3F_gf": 7249.32624384,
+      "stage4_frozen_aware_base_gf": 3495.2144486400002,
+      "stage4_frozen_aware_with_lora_gf": 3523.6911513600003,
+      "total_logged_gf": 5689.6884736,
+      "total_uniform_3F_gf": 7323.35939584,
+      "total_frozen_aware_base_gf": 3569.24760064,
+      "total_frozen_aware_with_lora_gf": 3598.0151193600004
+    },
+    "R4": {
+      "T_relearn_mean": 0.5,
+      "stage23_logged_gf": 57.51808,
+      "stage23_corrected_base_gf": 74.033152,
+      "stage4_uniform_3F_gf": 28.428730368,
+      "stage4_frozen_aware_base_gf": 13.706723328,
+      "stage4_frozen_aware_with_lora_gf": 13.818396672,
+      "total_logged_gf": 79.60502272,
+      "total_uniform_3F_gf": 102.461882368,
+      "total_frozen_aware_base_gf": 87.739875328,
+      "total_frozen_aware_with_lora_gf": 88.142364672
+    },
+    "R5": {
+      "T_relearn_mean": 14.833333333333334,
+      "stage23_logged_gf": 57.51808,
+      "stage23_corrected_base_gf": 74.033152,
+      "stage4_uniform_3F_gf": 843.3856675840001,
+      "stage4_frozen_aware_base_gf": 406.63279206400006,
+      "stage4_frozen_aware_with_lora_gf": 409.94576793600004,
+      "total_logged_gf": 712.76404736,
+      "total_uniform_3F_gf": 917.4188195840001,
+      "total_frozen_aware_base_gf": 480.6659440640001,
+      "total_frozen_aware_with_lora_gf": 484.269735936
+    }
+  },
+  "si_dagger_raw_exact_p_seed": 0.001953125,
+  "si_dagger_n_seeds_faster": 10
+}
