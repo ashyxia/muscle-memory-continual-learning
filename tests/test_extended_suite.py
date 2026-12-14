@@ -166,7 +166,7 @@ def test_extended_logger_resume_idempotent(tmp_path: Path):
 
 
 def test_pcie_aspm_power_guard_reentrant_and_restores(monkeypatch):
-    import src.power_guard as pg
+    import utils.power_guard as pg
 
     state = {"aspm": 1, "calls": []}
     monkeypatch.setattr(pg.sys, "platform", "win32")
@@ -201,3 +201,53 @@ def test_pcie_aspm_power_guard_reentrant_and_restores(monkeypatch):
         pass
     assert state["aspm"] == 1
     assert state["calls"] == [0, 1]
+
+
+def test_analyze_e3_vit_summary_generation(tmp_path):
+    import pandas as pd
+    from experiments.analyze_e3_vit import analyze_vit_csv
+
+    rows = []
+    for seed in [100, 101, 102]:
+        for cond, t_rel, auc, sb in [
+            ("R5", 10, 0.91, 0),
+            ("R2", 10, 0.90, 491520),
+            ("R1", 15, 0.88, 0),
+            ("R3", 15, 0.88, 491520),
+            ("R4", 0, 0.95, 983040),
+        ]:
+            rows.append({
+                "seed": seed,
+                "exp": "e3_vit",
+                "condition": cond,
+                "damage_level": "high",
+                "acc_a_star": 0.95,
+                "T_initial": 20,
+                "acc_a_deg": 0.50,
+                "acc_bn": 0.50,
+                "acc_probe": 0.91,
+                "T_relearn": t_rel,
+                "reached": True,
+                "auc": auc,
+                "savings": (20 - t_rel) / 20.0,
+                "speedup_vs_naive": 10.0 / max(t_rel, 1e-8),
+                "interference": 0.30,
+                "stored_bytes": sb,
+                "extra_flops": 1000,
+            })
+    csv_p = tmp_path / "e3_vit_results.csv"
+    out_p = tmp_path / "e3_vit_summary.json"
+    pd.DataFrame(rows).to_csv(csv_p, index=False)
+
+    summary = analyze_vit_csv(csv_p, out_p)
+    assert out_p.exists()
+    assert summary["n_seeds"] == 3
+    assert len(summary["per_seed_table"]) == 3
+    assert summary["conditions"]["R2"]["stored_kb"] == 480.0
+    assert abs(summary["contrasts"]["R2_vs_R5_common_naive"]["speedup_geom_est"] - 1.0) < 1e-6
+    assert abs(summary["contrasts"]["R2_vs_R1_subspace_reset"]["speedup_geom_est"] - 1.5) < 1e-6
+    assert abs(summary["contrasts"]["R2_vs_R1_subspace_reset"]["delta_ticks_mean"] - (-1.0)) < 1e-6
+    assert "p_speedup_holm3" in summary["contrasts"]["R2_vs_R1_subspace_reset"]
+    # Fixed +5-step (+1 tick) offset for R4 (0 steps vs 10 steps -> (10+5)/(0+5) = 3.0x)
+    assert summary["contrasts"]["R4_vs_R5_common_naive"]["zero_offset_steps"] == 5.0
+    assert abs(summary["contrasts"]["R4_vs_R5_common_naive"]["speedup_geom_est"] - 3.0) < 1e-6

@@ -71,7 +71,8 @@ def main() -> None:
             **dl_kw,
         )
 
-        ckpt_dir = os.path.join("checkpoints", "e3", f"seed_{seed}")
+        exp_name = str(cfg.get("exp", "e3"))
+        ckpt_dir = os.path.join("checkpoints", exp_name, f"seed_{seed}")
         model_a = build_task_model(cfg, device)
         input_shape = get_input_shape(cfg)
         s1_cfg = {**cfg["stage1"], "eval_every": cfg["eval_every"], "device": device, "use_amp": use_amp}
@@ -139,7 +140,7 @@ def main() -> None:
                 logger.log(
                     compute_result_row(
                         seed=seed,
-                        exp="e3",
+                        exp=exp_name,
                         condition=cond,
                         damage_level=dmg_name,
                         ckpt_a=ckpt_a,

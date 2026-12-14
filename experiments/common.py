@@ -61,7 +61,12 @@ class ResultsLogger:
         new_df = pd.DataFrame(self.rows, columns=RESULT_COLUMNS)
         if self.csv_path.exists() and self.csv_path.stat().st_size > 0:
             existing = pd.read_csv(self.csv_path)
-            combined = pd.concat([existing, new_df], ignore_index=True)
+            if new_df.empty:
+                combined = existing
+            elif existing.empty:
+                combined = new_df
+            else:
+                combined = pd.concat([existing, new_df], ignore_index=True)
             combined = combined.drop_duplicates(
                 subset=["seed", "exp", "condition", "damage_level"],
                 keep="last",
@@ -174,7 +179,7 @@ def build_task_model(cfg: Dict[str, Any], device: torch.device) -> nn.Module:
     elif arch == "mnist_mlp":
         kwargs["in_channels"] = in_channels
         kwargs["input_size"] = 28 if dataset == "mnist" else 32
-    elif arch == "lora_resnet18":
+    elif arch in ("lora_resnet18", "lora_vit_b_16"):
         methods_cfg = cfg.get("methods", {})
         kwargs["rank"] = int(methods_cfg.get("rank", 8))
         kwargs["pretrained"] = bool(methods_cfg.get("pretrained", True))
@@ -250,15 +255,25 @@ def estimate_forward_flops(model: nn.Module, input_shape: tuple[int, int, int]) 
         macs = out_c * out_h * out_w * (mod.in_channels // mod.groups) * k_h * k_w
         total_flops += 2 * int(macs)
 
-    def _linear_hook(mod: nn.Linear, _inp: Any, _out: Any) -> None:
+    def _linear_hook(mod: nn.Linear, _inp: Any, out: Any) -> None:
         nonlocal total_flops
-        total_flops += 2 * int(mod.in_features) * int(mod.out_features)
+        n_tokens = (
+            max(1, int(out.numel() // max(int(out.shape[-1]), 1)))
+            if isinstance(out, torch.Tensor) and out.ndim >= 2
+            else 1
+        )
+        total_flops += 2 * n_tokens * int(mod.in_features) * int(mod.out_features)
 
-    def _lora_hook(mod: LoRALinear, _inp: Any, _out: Any) -> None:
+    def _lora_hook(mod: LoRALinear, _inp: Any, out: Any) -> None:
         nonlocal total_flops
+        n_tokens = (
+            max(1, int(out.numel() // max(int(out.shape[-1]), 1)))
+            if isinstance(out, torch.Tensor) and out.ndim >= 2
+            else 1
+        )
         base_macs = int(mod.in_features) * int(mod.out_features)
         lora_macs = int(mod.rank) * (int(mod.in_features) + int(mod.out_features))
-        total_flops += 2 * (base_macs + lora_macs)
+        total_flops += 2 * n_tokens * (base_macs + lora_macs)
 
     for mod in model.modules():
         if isinstance(mod, nn.Conv2d):

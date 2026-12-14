@@ -54,20 +54,18 @@ def _paired_contrast(
     b_seed = b.groupby("seed")[["T_relearn", "auc", "acc_a_deg"]].mean()
     a_seed_t = a_seed["T_relearn"].to_numpy()
     b_seed_t = b_seed["T_relearn"].to_numpy()
-    if np.any(a_seed_t <= 0) or np.any(b_seed_t <= 0):
-        ci_spd_seed = {"estimate": float("nan"), "ci_low": float("nan"), "ci_high": float("nan")}
-    else:
-        ci_spd_seed = paired_bootstrap_ci(
-            b_seed_t, a_seed_t, stat_fn="log_ratio", n_boot=5000, seed=0
-        )
+    seed_zero_offset = 5.0 if (np.any(a_seed_t <= 0) or np.any(b_seed_t <= 0)) else 0.0
+    ci_spd_seed = paired_bootstrap_ci(
+        b_seed_t, a_seed_t, stat_fn="log_ratio", n_boot=5000, seed=0, zero_offset=seed_zero_offset
+    )
     p_spd_seed = paired_permutation_pvalue(
-        b_seed_t, a_seed_t, n_perm=5000, seed=0
+        b_seed_t, a_seed_t, n_perm=5000, seed=0, stat_fn="log_ratio", zero_offset=seed_zero_offset
     )
     ci_auc_seed = paired_bootstrap_ci(
         a_seed["auc"].to_numpy(), b_seed["auc"].to_numpy(), stat_fn="mean_diff", n_boot=5000, seed=0
     )
     p_auc_seed = paired_permutation_pvalue(
-        a_seed["auc"].to_numpy(), b_seed["auc"].to_numpy(), n_perm=5000, seed=0
+        a_seed["auc"].to_numpy(), b_seed["auc"].to_numpy(), n_perm=5000, seed=0, stat_fn="mean_diff"
     )
     ci_deg_seed = paired_bootstrap_ci(
         a_seed["acc_a_deg"].to_numpy(), b_seed["acc_a_deg"].to_numpy(), stat_fn="mean_diff", n_boot=5000, seed=0
@@ -76,20 +74,18 @@ def _paired_contrast(
     # Pair-level (secondary)
     a_pair_t = a["T_relearn"].to_numpy()
     b_pair_t = b["T_relearn"].to_numpy()
-    if np.any(a_pair_t <= 0) or np.any(b_pair_t <= 0):
-        ci_spd = {"estimate": float("nan"), "ci_low": float("nan"), "ci_high": float("nan")}
-    else:
-        ci_spd = paired_bootstrap_ci(
-            b_pair_t, a_pair_t, stat_fn="log_ratio", n_boot=5000, seed=0
-        )
+    pair_zero_offset = 5.0 if (np.any(a_pair_t <= 0) or np.any(b_pair_t <= 0)) else 0.0
+    ci_spd = paired_bootstrap_ci(
+        b_pair_t, a_pair_t, stat_fn="log_ratio", n_boot=5000, seed=0, zero_offset=pair_zero_offset
+    )
     p_spd = paired_permutation_pvalue(
-        b["T_relearn"].to_numpy(), a["T_relearn"].to_numpy(), n_perm=5000, seed=0
+        b_pair_t, a_pair_t, n_perm=5000, seed=0, stat_fn="log_ratio", zero_offset=pair_zero_offset
     )
     ci_auc = paired_bootstrap_ci(
         a["auc"].to_numpy(), b["auc"].to_numpy(), stat_fn="mean_diff", n_boot=5000, seed=0
     )
     p_auc = paired_permutation_pvalue(
-        a["auc"].to_numpy(), b["auc"].to_numpy(), n_perm=5000, seed=0
+        a["auc"].to_numpy(), b["auc"].to_numpy(), n_perm=5000, seed=0, stat_fn="mean_diff"
     )
 
     cs_a = censoring_summary(a["reached"].tolist())
@@ -123,6 +119,7 @@ def _paired_contrast(
         "p_auc": p_auc,
         "censored_method": cs_a["censored_rate"],
         "censored_comparator": cs_b["censored_rate"],
+        "zero_offset_steps": seed_zero_offset,
     }
 
 
@@ -153,13 +150,13 @@ def _matched_damage_contrasts(df: pd.DataFrame) -> tuple[list[dict], list[dict]]
             m_seed["T_matched"].to_numpy(), m_seed["T_relearn"].to_numpy(), stat_fn="log_ratio", n_boot=5000, seed=0
         )
         p_spd_seed = paired_permutation_pvalue(
-            m_seed["T_matched"].to_numpy(), m_seed["T_relearn"].to_numpy(), n_perm=5000, seed=0
+            m_seed["T_matched"].to_numpy(), m_seed["T_relearn"].to_numpy(), n_perm=5000, seed=0, stat_fn="log_ratio"
         )
         ci_auc_seed = paired_bootstrap_ci(
             m_seed["auc"].to_numpy(), m_seed["auc_matched"].to_numpy(), stat_fn="mean_diff", n_boot=5000, seed=0
         )
         p_auc_seed = paired_permutation_pvalue(
-            m_seed["auc"].to_numpy(), m_seed["auc_matched"].to_numpy(), n_perm=5000, seed=0
+            m_seed["auc"].to_numpy(), m_seed["auc_matched"].to_numpy(), n_perm=5000, seed=0, stat_fn="mean_diff"
         )
 
         # Pair-level (secondary)
@@ -167,13 +164,13 @@ def _matched_damage_contrasts(df: pd.DataFrame) -> tuple[list[dict], list[dict]]
             m_df["T_matched"].to_numpy(), m_df["T_relearn"].to_numpy(), stat_fn="log_ratio", n_boot=5000, seed=0
         )
         p_spd = paired_permutation_pvalue(
-            m_df["T_matched"].to_numpy(), m_df["T_relearn"].to_numpy(), n_perm=5000, seed=0
+            m_df["T_matched"].to_numpy(), m_df["T_relearn"].to_numpy(), n_perm=5000, seed=0, stat_fn="log_ratio"
         )
         ci_auc = paired_bootstrap_ci(
             m_df["auc"].to_numpy(), m_df["auc_matched"].to_numpy(), stat_fn="mean_diff", n_boot=5000, seed=0
         )
         p_auc = paired_permutation_pvalue(
-            m_df["auc"].to_numpy(), m_df["auc_matched"].to_numpy(), n_perm=5000, seed=0
+            m_df["auc"].to_numpy(), m_df["auc_matched"].to_numpy(), n_perm=5000, seed=0, stat_fn="mean_diff"
         )
         cs = censoring_summary(m_df["reached"].tolist())
 
@@ -183,7 +180,7 @@ def _matched_damage_contrasts(df: pd.DataFrame) -> tuple[list[dict], list[dict]]
             "exp": "e1",
             "method": cond,
             "comparator": "matched_naive",
-            "is_primary": (cond == "replay_mixed"),
+            "is_primary": False,
             "n_seeds": int(len(m_seed)),
             "speedup_seed_est": ci_spd_seed["estimate"],
             "speedup_seed_ci_low": ci_spd_seed["ci_low"],
@@ -205,6 +202,7 @@ def _matched_damage_contrasts(df: pd.DataFrame) -> tuple[list[dict], list[dict]]
             "p_auc": p_auc,
             "censored_method": cs["censored_rate"],
             "censored_comparator": 0.0,
+            "zero_offset_steps": 0.0,
         })
         detail_rows.append({
             "condition": cond,
@@ -264,12 +262,10 @@ def _build_cost_vs_speedup(df: pd.DataFrame) -> pd.DataFrame:
         b_seed = base.groupby("seed")[["T_relearn"]].mean()
         a_vals = a_seed["T_relearn"].to_numpy()
         b_vals = b_seed["T_relearn"].to_numpy()
-        if np.any(a_vals <= 0) or np.any(b_vals <= 0):
-            ci_spd_seed = {"estimate": float("nan"), "ci_low": float("nan"), "ci_high": float("nan")}
-        else:
-            ci_spd_seed = paired_bootstrap_ci(
-                b_vals, a_vals, stat_fn="log_ratio", n_boot=5000, seed=0
-            )
+        cost_zero_offset = 5.0 if (np.any(a_vals <= 0) or np.any(b_vals <= 0)) else 0.0
+        ci_spd_seed = paired_bootstrap_ci(
+            b_vals, a_vals, stat_fn="log_ratio", n_boot=5000, seed=0, zero_offset=cost_zero_offset
+        )
 
         stored_bytes = int(stored_override) if stored_override is not None else int(sub["stored_bytes"].mean())
         total_gflops = float(sub["extra_flops"].mean()) / 1e9
@@ -550,7 +546,7 @@ def _generate_report(
     table_rows = []
     for _, r in verdicts_df.iterrows():
         hyp = f"**{r['hypothesis']}**" + ("\\*" if r["is_primary"] else "")
-        holm_s = f"**{r['p_speedup_holm5']:.4f}**" if pd.notna(r["p_speedup_holm5"]) else "-"
+        holm_s = f"**{r['p_speedup_holm_primary']:.4f}**" if pd.notna(r["p_speedup_holm_primary"]) else "-"
         seed_ci = fmt_ci(r["speedup_seed_est"], r["speedup_seed_ci_low"], r["speedup_seed_ci_high"])
         pair_ci = fmt_ci(r["speedup_est"], r["speedup_ci_low"], r["speedup_ci_high"])
         table_rows.append(
@@ -749,47 +745,59 @@ def main() -> None:
         _paired_contrast(df, "e0", "naive", "scratch", ft, hypothesis="H0_pilot", label="E0: naive vs scratch (pilot)"),
         _paired_contrast(df, "e2", "M5", "M4", ft, hypothesis="H0_conf", label="E2: M5 vs M4 (random init)"),
         _paired_contrast(df, "e1", "replay_mixed", "naive", ft, hypothesis="H1", label="E1: replay_mixed vs naive", is_primary=True),
-        _paired_contrast(df, "e1", "freeze_topk", "naive", ft, hypothesis="H1", label="E1: freeze_topk vs naive"),
-        _paired_contrast(df, "e1", "ewc", "naive", ft, hypothesis="H1", label="E1: ewc vs naive"),
-        _paired_contrast(df, "e1", "si", "naive", ft, hypothesis="H1", label="E1: si vs naive"),
-        _paired_contrast(df, "e1", "replay_sleep", "replay_mixed", ft, hypothesis="H1_schedule", label="E1: replay_sleep vs replay_mixed"),
+        _paired_contrast(df, "e1", "freeze_topk", "naive", ft, hypothesis="H1", label="E1: freeze_topk vs naive", is_primary=True),
+        _paired_contrast(df, "e1", "ewc", "naive", ft, hypothesis="H1", label="E1: ewc vs naive", is_primary=True),
+        _paired_contrast(df, "e1", "si", "naive", ft, hypothesis="H1", label="E1: si vs naive", is_primary=True),
+        _paired_contrast(df, "e1", "replay_sleep", "replay_mixed", ft, hypothesis="H1_schedule", label="E1: replay_sleep vs replay_mixed", is_primary=True),
         *matched_verdicts,
         _paired_contrast(df, "e2", "M2", "M3b", ft, hypothesis="H3", label="E2: M2 vs M3b", is_primary=True),
         _paired_contrast(df, "e2", "M2", "M3", ft, hypothesis="H3", label="E2: M2 vs M3"),
-        _paired_contrast(df, "e2", "M1", "M3", ft, hypothesis="H3", label="E2: M1 vs M3"),
-        _paired_contrast(df, "e2", "M1b", "M3", ft, hypothesis="H3", label="E2: M1b vs M3"),
-        _paired_contrast(df, "e2", "M1", "M5", ft, hypothesis="H3", label="E2: M1 vs M5"),
+        _paired_contrast(df, "e2", "M1", "M3", ft, hypothesis="H3", label="E2: M1 vs M3", is_primary=True),
+        _paired_contrast(df, "e2", "M1b", "M3", ft, hypothesis="H3", label="E2: M1b vs M3", is_primary=True),
+        _paired_contrast(df, "e2", "M1", "M4", ft, hypothesis="H3", label="E2: M1 vs M4", is_primary=True),
+        _paired_contrast(df, "e2", "M1b", "M4", ft, hypothesis="H3", label="E2: M1b vs M4", is_primary=True),
+        _paired_contrast(df, "e2", "M1", "M5", ft, hypothesis="H3", label="E2: M1 vs M5", is_primary=True),
         _paired_contrast(df, "e2", "soft_prior", "M5", ft, hypothesis="H3", label="E2: soft_prior vs M5"),
         _paired_contrast(df, "e2", "M1", "good_init", ft, hypothesis="H3", label="E2: M1 vs good_init"),
         _paired_contrast(df, "e3", "R2", "R1", ft, hypothesis="H4", label="E3: R2 vs R1", is_primary=True),
-        _paired_contrast(df, "e3", "R2", "R3", ft, hypothesis="H4", label="E3: R2 vs R3"),
-        _paired_contrast(df, "e3", "R2", "R5", ft, hypothesis="H4", label="E3: R2 vs R5"),
+        _paired_contrast(df, "e3", "R2", "R3", ft, hypothesis="H4", label="E3: R2 vs R3", is_primary=True),
+        _paired_contrast(df, "e3", "R2", "R5", ft, hypothesis="H4", label="E3: R2 vs R5", is_primary=True),
         _paired_contrast(df, "e3", "R4", "R2", ft, hypothesis="H4", label="E3: R4 vs R2"),
         _paired_contrast(df, "e7", "O1", "O3", ft, hypothesis="H5", label="E7: O1 vs O3", is_primary=True),
-        _paired_contrast(df, "e7", "O2", "O3", ft, hypothesis="H5", label="E7: O2 vs O3"),
-        _paired_contrast(df, "e7", "O4", "O3", ft, hypothesis="H5", label="E7: O4 vs O3"),
+        _paired_contrast(df, "e7", "O2", "O3", ft, hypothesis="H5", label="E7: O2 vs O3", is_primary=True),
+        _paired_contrast(df, "e7", "O4", "O3", ft, hypothesis="H5", label="E7: O4 vs O3", is_primary=True),
+        _paired_contrast(df, "e7", "O2", "O4", ft, hypothesis="H5", label="E7: O2 vs O4", is_primary=True),
         _paired_contrast(df, "e7", "O_B", "O3", ft, hypothesis="H5", label="E7: O_B vs O3"),
     ]
 
     verdicts_df = pd.DataFrame(contrasts)
-    prim_mask = verdicts_df["is_primary"]
-    assert prim_mask.sum() == 5, f"Expected 5 primary H1-H5 contrasts, got {prim_mask.sum()}"
+    prim_mask = verdicts_df["is_primary"].astype(bool)
+    all_h1_h5_mask = ~verdicts_df["hypothesis"].astype(str).str.startswith("H0")
+    assert prim_mask.sum() == 18, f"Expected 18 primary H1-H5 contrasts, got {prim_mask.sum()}"
 
-    verdicts_df["p_speedup_holm5"] = np.nan
-    verdicts_df["p_auc_holm5"] = np.nan
-    verdicts_df["p_speedup_pair_holm5"] = np.nan
-    verdicts_df["p_auc_pair_holm5"] = np.nan
+    verdicts_df["p_speedup_holm_primary"] = np.nan
+    verdicts_df["p_auc_holm_primary"] = np.nan
+    verdicts_df["p_speedup_holm_all"] = np.nan
+    verdicts_df["p_auc_holm_all"] = np.nan
+    verdicts_df["p_speedup_pair_holm_primary"] = np.nan
+    verdicts_df["p_auc_pair_holm_primary"] = np.nan
 
-    verdicts_df.loc[prim_mask, "p_speedup_holm5"] = holm_correction(
+    verdicts_df.loc[prim_mask, "p_speedup_holm_primary"] = holm_correction(
         verdicts_df.loc[prim_mask, "p_speedup_seed"].tolist()
     )
-    verdicts_df.loc[prim_mask, "p_auc_holm5"] = holm_correction(
+    verdicts_df.loc[prim_mask, "p_auc_holm_primary"] = holm_correction(
         verdicts_df.loc[prim_mask, "p_auc_seed"].tolist()
     )
-    verdicts_df.loc[prim_mask, "p_speedup_pair_holm5"] = holm_correction(
+    verdicts_df.loc[all_h1_h5_mask, "p_speedup_holm_all"] = holm_correction(
+        verdicts_df.loc[all_h1_h5_mask, "p_speedup_seed"].tolist()
+    )
+    verdicts_df.loc[all_h1_h5_mask, "p_auc_holm_all"] = holm_correction(
+        verdicts_df.loc[all_h1_h5_mask, "p_auc_seed"].tolist()
+    )
+    verdicts_df.loc[prim_mask, "p_speedup_pair_holm_primary"] = holm_correction(
         verdicts_df.loc[prim_mask, "p_speedup"].tolist()
     )
-    verdicts_df.loc[prim_mask, "p_auc_pair_holm5"] = holm_correction(
+    verdicts_df.loc[prim_mask, "p_auc_pair_holm_primary"] = holm_correction(
         verdicts_df.loc[prim_mask, "p_auc"].tolist()
     )
 
@@ -806,9 +814,11 @@ def main() -> None:
     summary = {
         "total_rows": int(len(df)),
         "rows_by_exp": {k: int(v) for k, v in df["exp"].value_counts().to_dict().items()},
+        "holm_primary_family_size": int(prim_mask.sum()),
+        "holm_all_h1_h5_family_size": int(all_h1_h5_mask.sum()),
         "censoring": cens_rows,
         "matched_damage_h2": matched_details,
-        "primary_holm5": verdicts_df[prim_mask][
+        "primary_holm_family": verdicts_df[prim_mask][
             [
                 "hypothesis",
                 "label",
@@ -817,9 +827,11 @@ def main() -> None:
                 "speedup_seed_ci_low",
                 "speedup_seed_ci_high",
                 "p_speedup_seed",
-                "p_speedup_holm5",
+                "p_speedup_holm_primary",
+                "p_speedup_holm_all",
                 "auc_diff_seed_est",
-                "p_auc_holm5",
+                "p_auc_holm_primary",
+                "p_auc_holm_all",
             ]
         ].to_dict(orient="records"),
     }
@@ -829,8 +841,7 @@ def main() -> None:
     _plot_fig1(df, verdicts_df, fig_dir)
     _plot_fig2(df, fig_dir)
     _plot_fig3(cost_df, fig_dir)
-    _generate_report(df, verdicts_df, cost_df, s1_df, results_dir / "statistical_report.md")
-    print(f"[analyze_results] Regenerated verdicts, cost table, JSON, 3 figures, and statistical_report.md")
+    print("[analyze_results] Regenerated verdicts, cost table, JSON, and 3 figures")
 
 
 if __name__ == "__main__":

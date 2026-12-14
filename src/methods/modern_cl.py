@@ -14,7 +14,7 @@ import torch.nn.functional as F
 from src.methods.adapter_subspace import _haar_random_orthogonal, _iter_lora_modules, _param_key
 from src.methods.replay import Reservoir, _iter_steps, fill_reservoir_from_loader
 from src.models import LoRAConv2d
-from src.power_guard import cuda_training_power_guard
+from utils.power_guard import cuda_training_power_guard
 
 
 def _state_dict_bytes(model: nn.Module) -> int:

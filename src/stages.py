@@ -19,7 +19,7 @@ from src.degrade import (
     degrade_gaussian_noise,
     degrade_magnitude_prune,
 )
-from src.power_guard import cuda_training_power_guard
+from utils.power_guard import cuda_training_power_guard
 from src.probe import bn_recalibrate, linear_probe
 
 
@@ -77,10 +77,13 @@ def evaluate_accuracy(
         if cache_key not in _EVAL_GPU_CACHE:
             if len(_EVAL_GPU_CACHE) >= 6:
                 _EVAL_GPU_CACHE.pop(next(iter(_EVAL_GPU_CACHE)))
-            _EVAL_GPU_CACHE[cache_key] = [
-                (b[0].to(device, non_blocking=True), b[1].to(device, non_blocking=True))
-                for b in loader
-            ]
+            cached_batches = []
+            for b in loader:
+                xb = b[0].to(device, non_blocking=True)
+                yb = b[1].to(device, non_blocking=True)
+                xb._is_static_eval_batch = True  # type: ignore[attr-defined]
+                cached_batches.append((xb, yb))
+            _EVAL_GPU_CACHE[cache_key] = cached_batches
         batches = _EVAL_GPU_CACHE[cache_key]
 
     correct = 0

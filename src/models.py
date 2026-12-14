@@ -306,10 +306,12 @@ class LoRABackboneModel(nn.Module):
         backbone: nn.Module,
         feature_dim: int,
         num_classes: int = 10,
+        expected_image_size: int | None = None,
     ) -> None:
         super().__init__()
         self.backbone = backbone
         self.feature_dim = int(feature_dim)
+        self.expected_image_size = int(expected_image_size) if expected_image_size is not None else None
         self.fc = nn.Linear(self.feature_dim, num_classes)
 
     def train(self, mode: bool = True) -> "LoRABackboneModel":
@@ -318,7 +320,73 @@ class LoRABackboneModel(nn.Module):
         self.backbone.eval()
         return self
 
+    def _forward_vit_with_static_prefix_cache(self, x_raw: torch.Tensor) -> torch.Tensor:
+        """Exact VisionTransformer forward that caches frozen prefix blocks on static eval batches."""
+        bb = self.backbone
+        layers = bb.encoder.layers
+        n_frozen = 0
+        for blk in layers:
+            if any(p.requires_grad for p in blk.parameters()):
+                break
+            n_frozen += 1
+
+        cache_attr = "_vit_frozen_prefix_cache"
+        key = (
+            self.expected_image_size,
+            n_frozen,
+            int(bb.conv_proj.weight.shape[0]),
+            float(bb.conv_proj.weight.flatten()[0].item()),
+        )
+        cached = getattr(x_raw, cache_attr, None)
+        if cached is not None and cached[0] == key:
+            h = cached[1]
+        else:
+            x = x_raw
+            if self.expected_image_size is not None and (
+                x.shape[-2] != self.expected_image_size or x.shape[-1] != self.expected_image_size
+            ):
+                x = F.interpolate(
+                    x,
+                    size=(self.expected_image_size, self.expected_image_size),
+                    mode="bilinear",
+                    align_corners=False,
+                )
+            x = bb._process_input(x)
+            n = x.shape[0]
+            batch_class_token = bb.class_token.expand(n, -1, -1)
+            x = torch.cat([batch_class_token, x], dim=1)
+            x = bb.encoder.dropout(x + bb.encoder.pos_embedding)
+            for idx in range(n_frozen):
+                x = layers[idx](x)
+            h = x
+            setattr(x_raw, cache_attr, (key, h))
+
+        out = h
+        for idx in range(n_frozen, len(layers)):
+            out = layers[idx](out)
+        out = bb.encoder.ln(out)
+        out = out[:, 0]
+        return bb.heads(out)
+
     def forward_features(self, x: torch.Tensor) -> torch.Tensor:
+        if (
+            not torch.is_grad_enabled()
+            and getattr(x, "_is_static_eval_batch", False)
+            and hasattr(self.backbone, "_process_input")
+            and hasattr(self.backbone, "encoder")
+            and hasattr(self.backbone, "class_token")
+        ):
+            return self._forward_vit_with_static_prefix_cache(x)
+
+        if self.expected_image_size is not None and (
+            x.shape[-2] != self.expected_image_size or x.shape[-1] != self.expected_image_size
+        ):
+            x = F.interpolate(
+                x,
+                size=(self.expected_image_size, self.expected_image_size),
+                mode="bilinear",
+                align_corners=False,
+            )
         return self.backbone(x)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -372,9 +440,11 @@ def build_lora_backbone(
     import torchvision.models as tv_models
 
     name = backbone_name.lower()
+    expected_image_size: int | None = None
     if name == "vit_b_16":
         weights = tv_models.ViT_B_16_Weights.DEFAULT if pretrained else None
         backbone = tv_models.vit_b_16(weights=weights)
+        expected_image_size = int(getattr(backbone, "image_size", 224))
         feature_dim = backbone.heads.head.in_features
         backbone.heads = nn.Identity()
         for param in backbone.parameters():
@@ -395,6 +465,7 @@ def build_lora_backbone(
         backbone=backbone,
         feature_dim=feature_dim,
         num_classes=num_classes,
+        expected_image_size=expected_image_size,
     )
 
 

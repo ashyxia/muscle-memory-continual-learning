@@ -49,19 +49,20 @@ def bn_recalibrate(
             saved_momentums.append((m, m.momentum))
             m.momentum = None
 
-    model.train()
-    seen = 0
-    try:
-        with torch.no_grad():
-            for batch in loader_a:
-                x = batch[0].to(device)
-                _ = model(x)
-                seen += int(x.size(0))
-                if seen >= num_samples:
-                    break
-    finally:
-        for m, orig_momentum in saved_momentums:
-            m.momentum = orig_momentum
+    if saved_momentums:
+        model.train()
+        seen = 0
+        try:
+            with torch.no_grad():
+                for batch in loader_a:
+                    x = batch[0].to(device)
+                    _ = model(x)
+                    seen += int(x.size(0))
+                    if seen >= num_samples:
+                        break
+        finally:
+            for m, orig_momentum in saved_momentums:
+                m.momentum = orig_momentum
 
     target_loader = eval_loader if eval_loader is not None else loader_a
     return _eval_acc(model, target_loader, device)

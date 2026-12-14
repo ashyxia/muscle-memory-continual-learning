@@ -91,3 +91,26 @@ def test_holm_correction_permutation_and_censoring():
     assert summary["n_reached"] == 3
     assert summary["reach_rate"] == pytest.approx(0.75)
     assert summary["censored_rate"] == pytest.approx(0.25)
+
+
+def test_log_ratio_rejects_zero_without_offset_and_exact_enumeration():
+    # Zero without fixed offset must raise ValueError (no silent 1e-12 clamp)
+    with pytest.raises(ValueError, match="strictly positive"):
+        paired_bootstrap_ci([10.0, 10.0], [0.0, 5.0], stat_fn="log_ratio")
+    with pytest.raises(ValueError, match="strictly positive"):
+        paired_permutation_pvalue([10.0, 10.0], [0.0, 5.0], stat_fn="log_ratio")
+
+    # With fixed +5 tick zero_offset, ratio is well-defined: (10+5)/(0+5) = 3.0
+    ci = paired_bootstrap_ci([10.0, 10.0], [0.0, 0.0], stat_fn="log_ratio", zero_offset=5.0, n_boot=200)
+    assert ci["estimate"] == pytest.approx(3.0)
+
+    # Exact 2^N enumeration when 2^N <= n_perm: N=6 unanimous positive log-ratio -> 2 / 64 = 0.03125
+    p_exact6 = paired_permutation_pvalue(
+        [10.0] * 6, [5.0] * 6, n_perm=5000, stat_fn="log_ratio"
+    )
+    assert p_exact6 == pytest.approx(2.0 / 64.0)
+
+    # Verify log_ratio test vs mean_diff test distinguish multiplicative null from additive difference:
+    # log(x/y) = [+log(2), -log(2)] has zero log-mean (log_ratio p == 1.0), whereas x - y = [+5, -2.5] != 0
+    p_log_null = paired_permutation_pvalue([10.0, 2.5], [5.0, 5.0], n_perm=5000, stat_fn="log_ratio")
+    assert p_log_null == pytest.approx(1.0)

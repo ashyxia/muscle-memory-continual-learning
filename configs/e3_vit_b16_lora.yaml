@@ -1,0 +1,45 @@
+# E3-ViT: Scoped Post-Review ViT-B/16 LoRA Subspace Check (R1-R5)
+exp: e3_vit
+dataset: cifar100
+data_dir: ./data
+arch: lora_vit_b_16
+batch_size: 64
+val_size: 2000
+eval_every: 20
+num_workers: 0
+pin_memory: true
+use_amp: true
+seeds: [100, 101, 102, 103, 104, 105]
+results_csv: results/e3_vit_results.csv
+
+stage1:
+  max_steps: 100
+  lr: 0.001
+  weight_decay: 0.0001
+
+stage2:
+  damage_levels:
+    high: 40
+  lr: 0.001
+  weight_decay: 0.0001
+
+stage3:
+  probe_steps: 200
+  probe_lr: 0.01
+
+stage4:
+  K: 80
+  lr: 0.001
+  weight_decay: 0.0001
+  target_ratio: 0.95
+
+conditions:
+  - R1
+  - R2
+  - R3
+  - R4
+  - R5
+
+methods:
+  rank: 8
+  pretrained: true

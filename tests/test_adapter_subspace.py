@@ -167,3 +167,22 @@ def test_r4_loads_state_a_directly_and_lora_backbone_keeps_frozen_backbone_eval(
     r4_model = prepare_adapter_condition("R4", model, state_a=state_a, state_degraded=state_deg)
     for k, v in r4_model.state_dict().items():
         assert torch.equal(v, state_a[k])
+
+
+def test_lora_vit_b_16_accepts_32x32_and_storage_bytes():
+    from src.methods.adapter_subspace import adapter_storage_bytes
+
+    model = build_model("lora_vit_b_16", num_classes=10, rank=8, pretrained=False)
+    model.eval()
+    assert adapter_storage_bytes(model, include_B=False) == 491520  # 480.00 KB
+    assert adapter_storage_bytes(model, include_B=True) == 983040   # 960.00 KB
+
+    x = torch.randn(2, 3, 32, 32)
+    with torch.no_grad():
+        logits_uncached = model(x)
+        x._is_static_eval_batch = True  # type: ignore[attr-defined]
+        logits_cached_1 = model(x)
+        logits_cached_2 = model(x)
+    assert logits_uncached.shape == (2, 10)
+    assert torch.equal(logits_uncached, logits_cached_1)
+    assert torch.equal(logits_uncached, logits_cached_2)

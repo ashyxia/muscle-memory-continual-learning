@@ -54,7 +54,7 @@ from src.methods.modern_cl import (
     train_lwf_stage2,
 )
 from src.metrics import steps_to_target
-from src.power_guard import cuda_training_power_guard
+from utils.power_guard import cuda_training_power_guard
 from src.stages import (
     evaluate_accuracy,
     set_seed,

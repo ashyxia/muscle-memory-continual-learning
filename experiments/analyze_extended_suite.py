@@ -16,38 +16,28 @@ if str(ROOT) not in sys.path:
 import numpy as np
 import pandas as pd
 
-from src.stats import paired_bootstrap_ci
+from src.stats import paired_bootstrap_ci, paired_permutation_pvalue
 
 
 def exact_sign_flip_p(x: np.ndarray, y: np.ndarray) -> float:
-    """Exact 2^N two-sided sign-flip p-value for paired arrays (falls back cleanly for N=1)."""
-    d = np.asarray(x, dtype=np.float64) - np.asarray(y, dtype=np.float64)
-    n = len(d)
-    if n == 0:
-        return 1.0
-    if n > 16:
-        rng = np.random.default_rng(0)
-        signs = rng.choice([-1.0, 1.0], size=(5000, n))
-        obs = abs(float(np.mean(d)))
-        return float((np.sum(np.abs((signs * d[None, :]).mean(axis=1)) >= obs - 1e-12) + 1) / 5001.0)
-    obs = abs(float(np.mean(d)))
-    signs = np.array(list(itertools.product([-1.0, 1.0], repeat=n)), dtype=np.float64)
-    perm = np.abs((signs * d[None, :]).mean(axis=1))
-    return float(np.mean(perm >= obs - 1e-12))
+    """Exact 2^N two-sided sign-flip p-value for paired arrays."""
+    return paired_permutation_pvalue(x, y, n_perm=65536, seed=0, stat_fn="mean_diff")
 
 
 def _paired_log_ratio_stats(t_treat: np.ndarray, t_base: np.ndarray, auc_treat: np.ndarray, auc_base: np.ndarray) -> Dict[str, Any]:
-    t_t = np.maximum(np.asarray(t_treat, dtype=np.float64), 1.0)
-    t_b = np.maximum(np.asarray(t_base, dtype=np.float64), 1.0)
-    ci = paired_bootstrap_ci(t_b, t_t, stat_fn="log_ratio", n_boot=5000, seed=0)
+    t_t = np.asarray(t_treat, dtype=np.float64)
+    t_b = np.asarray(t_base, dtype=np.float64)
+    zero_offset = 5.0 if (np.any(t_t <= 0.0) or np.any(t_b <= 0.0)) else 0.0
+    ci = paired_bootstrap_ci(t_b, t_t, stat_fn="log_ratio", n_boot=5000, seed=0, zero_offset=zero_offset)
     auc_ci = paired_bootstrap_ci(np.asarray(auc_treat, dtype=np.float64), np.asarray(auc_base, dtype=np.float64), stat_fn="mean_diff", n_boot=5000, seed=0)
-    p_exact = exact_sign_flip_p(np.log(t_b), np.log(t_t))
+    p_exact = paired_permutation_pvalue(t_b, t_t, n_perm=65536, seed=0, stat_fn="log_ratio", zero_offset=zero_offset)
     return {
         "n_seeds": int(len(t_t)),
         "speedup_est": float(ci["estimate"]),
         "ci_low": float(ci["ci_low"]),
         "ci_high": float(ci["ci_high"]),
         "p_exact": float(p_exact),
+        "zero_offset_steps": zero_offset,
         "delta_auc": float(auc_ci["estimate"]),
         "auc_ci_low": float(auc_ci["ci_low"]),
         "auc_ci_high": float(auc_ci["ci_high"]),
@@ -62,8 +52,8 @@ def _seed_paired_contrast(df_treat: pd.DataFrame, df_base: pd.DataFrame) -> Dict
     for s in common:
         st = df_treat[df_treat["seed"] == s]
         sb = df_base[df_base["seed"] == s]
-        t_tr.append(float(np.exp(np.mean(np.log(np.maximum(st["T_relearn"].to_numpy(float), 1.0))))))
-        t_ba.append(float(np.exp(np.mean(np.log(np.maximum(sb["T_relearn"].to_numpy(float), 1.0))))))
+        t_tr.append(float(st["T_relearn"].mean()))
+        t_ba.append(float(sb["T_relearn"].mean()))
         a_tr.append(float(st["auc"].mean()))
         a_ba.append(float(sb["auc"].mean()))
     res = _paired_log_ratio_stats(np.array(t_tr), np.array(t_ba), np.array(a_tr), np.array(a_ba))
@@ -298,16 +288,25 @@ def _render_markdown(summary: Dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _resolve_csv(primary: Path, fallback: Path) -> Path:
+    return primary if primary.exists() else fallback
+
+
 def run_analysis(dry_run: bool = False) -> Dict[str, Any]:
     prefix = "dry_run_extended_" if dry_run else "extended_"
     frozen_df = pd.read_csv(ROOT / "results" / "results.csv")
-    si_path = ROOT / "results" / "e1_si.csv"
+    si_path = _resolve_csv(ROOT / "results" / "e1_si.csv", ROOT / "results" / "post_audit_e1_si.csv")
     si_df = pd.read_csv(si_path) if si_path.exists() else pd.DataFrame()
 
-    p_h2 = ROOT / "results" / f"{prefix}h2_ladder.csv"
-    p_e3 = ROOT / "results" / f"{prefix}e3_controls.csv"
-    p_si = ROOT / "results" / f"{prefix}si_naive_paired.csv"
-    p_mcl = ROOT / "results" / f"{prefix}modern_cl_baselines.csv"
+    p_h2 = _resolve_csv(ROOT / "results" / f"{prefix}h2_ladder.csv", ROOT / "results" / "post_review_h2_ladder.csv")
+    p_e3 = _resolve_csv(ROOT / "results" / f"{prefix}e3_controls.csv", ROOT / "results" / "post_review_e3_controls.csv")
+    p_si = _resolve_csv(ROOT / "results" / f"{prefix}si_naive_paired.csv", ROOT / "results" / "post_review_si_naive_paired.csv")
+    p_mcl = _resolve_csv(ROOT / "results" / f"{prefix}modern_cl_baselines.csv", ROOT / "results" / "post_review_modern_cl_baselines.csv")
+    if dry_run:
+        p_h2 = ROOT / "results" / f"{prefix}h2_ladder.csv"
+        p_e3 = ROOT / "results" / f"{prefix}e3_controls.csv"
+        p_si = ROOT / "results" / f"{prefix}si_naive_paired.csv"
+        p_mcl = ROOT / "results" / f"{prefix}modern_cl_baselines.csv"
 
     mcl_df = pd.read_csv(p_mcl) if p_mcl.exists() else None
     summary: Dict[str, Any] = {}
@@ -321,9 +320,7 @@ def run_analysis(dry_run: bool = False) -> Dict[str, Any]:
         summary["modern_cl"] = analyze_modern_cl(frozen_df, mcl_df)
 
     out_json = ROOT / "results" / f"{prefix}summary.json"
-    out_md = ROOT / "results" / f"{prefix}report.md"
     out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    out_md.write_text(_render_markdown(summary), encoding="utf-8")
     return summary
 
 

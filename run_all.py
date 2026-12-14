@@ -357,6 +357,12 @@ EXPERIMENTS = {
         "desc": "E7: Optimizer state restoration (O1-O4) - H5",
         "est_minutes": 35,
     },
+    "e3_vit": {
+        "script": "experiments/run_e3.py",
+        "config": "configs/e3_vit_b16_lora.yaml",
+        "desc": "E3-ViT: Scoped ViT-B/16 LoRA subspace check (R1-R5) - H4-ViT",
+        "est_minutes": 30,
+    },
 }
 
 
@@ -441,7 +447,7 @@ def main():
     parser.add_argument("--skip-download", action="store_true",
                         help="Skip download step, assume datasets are already in data/.")
     parser.add_argument("--exp", type=str, choices=list(EXPERIMENTS.keys()),
-                        help="Run only this experiment (e0, e1, e2, e3, e7).")
+                        help="Run only this experiment (e0, e1, e2, e3, e7, e3_vit).")
     parser.add_argument("--seeds", type=int, nargs="+", default=None,
                         help="Override seed list (e.g. --seeds 0 1 2).")
     args = parser.parse_args()
